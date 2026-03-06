@@ -1,0 +1,140 @@
+-- ============================================================
+-- FOOD APP - PostgreSQL Schema
+-- ============================================================
+
+-- LOOKUP TABLES (không có FK, tạo trước)
+
+CREATE TABLE cuisine (
+    id          SERIAL PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE diet_type (
+    id          SERIAL PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE allergy (
+    id          SERIAL PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE budget_tier (
+    id          SERIAL PRIMARY KEY,
+    code        VARCHAR(50)  NOT NULL UNIQUE,  -- e.g. "under_50k", "50k_100k"
+    label       VARCHAR(100) NOT NULL           -- e.g. "Dưới 50k", "50k - 100k"
+);
+
+-- ============================================================
+
+CREATE TABLE "user" (
+    id              SERIAL PRIMARY KEY,
+    email           VARCHAR(255) NOT NULL UNIQUE,
+    password_hash   VARCHAR(255) NOT NULL,
+    display_name    VARCHAR(100) NOT NULL,
+    avatar_url      VARCHAR(500),
+    budget_tier_id  INT REFERENCES budget_tier(id) ON DELETE SET NULL,
+    created_at      TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- USER PREFERENCES (many-to-many)
+
+CREATE TABLE user_cuisine (
+    id          SERIAL PRIMARY KEY,
+    user_id     INT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    cuisine_id  INT NOT NULL REFERENCES cuisine(id) ON DELETE CASCADE,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, cuisine_id)   -- tránh duplicate
+);
+
+CREATE TABLE user_diet (
+    id          SERIAL PRIMARY KEY,
+    user_id     INT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    diet_id     INT NOT NULL REFERENCES diet_type(id) ON DELETE CASCADE,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, diet_id)
+);
+
+CREATE TABLE user_allergy (
+    id          SERIAL PRIMARY KEY,
+    user_id     INT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    allergy_id  INT NOT NULL REFERENCES allergy(id) ON DELETE CASCADE,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, allergy_id)
+);
+
+-- ============================================================
+-- GROUP & MESSAGING
+
+CREATE TABLE "group" (
+    id          SERIAL PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL,
+    description TEXT,
+    created_by  INT NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+    grab_link   VARCHAR(500),
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE group_member (
+    id          SERIAL PRIMARY KEY,
+    group_id    INT NOT NULL REFERENCES "group"(id) ON DELETE CASCADE,
+    user_id     INT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    role        VARCHAR(20) NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+    joined_at   TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (group_id, user_id)     -- 1 user chỉ vào 1 group 1 lần
+);
+
+CREATE TABLE message (
+    id          SERIAL PRIMARY KEY,
+    group_id    INT NOT NULL REFERENCES "group"(id) ON DELETE CASCADE,
+    sender_id   INT NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+    content     TEXT NOT NULL,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- AI CHAT
+
+CREATE TABLE chat_message (
+    id          SERIAL PRIMARY KEY,
+    user_id     INT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    role        VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant')),
+    content     TEXT NOT NULL,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- RECIPE
+
+CREATE TABLE recipe (
+    id              SERIAL PRIMARY KEY,
+    title           VARCHAR(255) NOT NULL,
+    description     TEXT,
+    ingredients     TEXT NOT NULL,
+    instructions    TEXT NOT NULL,
+    source_url      VARCHAR(500),
+    cuisine_type    VARCHAR(100),
+    created_at      TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================
+-- SEED DATA — Lookup tables (chạy luôn để có data mẫu)
+
+INSERT INTO cuisine (name) VALUES
+    ('Vietnamese'), ('Japanese'), ('Korean'), ('Chinese'),
+    ('Thai'), ('Italian'), ('American'), ('Indian');
+
+INSERT INTO diet_type (name) VALUES
+    ('No restriction'), ('Vegetarian'), ('Vegan'),
+    ('Halal'), ('Keto'), ('Gluten-free');
+
+INSERT INTO allergy (name) VALUES
+    ('Peanuts'), ('Shellfish'), ('Dairy'), ('Eggs'),
+    ('Gluten'), ('Soy'), ('Tree nuts');
+
+INSERT INTO budget_tier (code, label) VALUES
+    ('under_50k',   'Dưới 50k'),
+    ('50k_100k',    '50k - 100k'),
+    ('100k_200k',   '100k - 200k'),
+    ('above_200k',  'Trên 200k');

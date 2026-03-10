@@ -151,3 +151,10 @@ INSERT INTO budget_tier (code, label) VALUES
     ('100k_200k',  '100k - 200k'),
     ('above_200k', 'Trên 200k')
 ON CONFLICT (code) DO NOTHING;
+
+-- SAMPLE RECIPES
+INSERT INTO recipe (title, description, ingredients, instructions, cuisine_type) VALUES
+    ('Phở Bò', 'Traditional Vietnamese Beef Noodle Soup', 'Beef, rice noodles, ginger, star anise, cinnamon', 'Boil the broth for 8 hours, serve with noodles and beef.', 'Vietnamese'),
+    ('Com Tam', 'Vietnamese Broken Rice with Grilled Pork', 'Broken rice, grilled pork, egg, fish sauce', 'Steam the rice and grill the pork marinated in spices.', 'Vietnamese'),
+    ('Hanoi Egg Coffee', 'Famous Hanoi specialty coffee', 'Coffee, egg yolk, condensed milk', 'Whisk egg with milk until fluffy, pour over coffee.', 'Vietnamese')
+ON CONFLICT DO NOTHING;

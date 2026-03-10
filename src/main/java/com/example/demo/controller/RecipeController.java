@@ -17,6 +17,23 @@ import java.util.Map;
 public class RecipeController {
 
     private final RecipeService recipeService;
+    private final com.example.demo.service.RecipeScraperService recipeScraperService;
+
+    @PostMapping("/scrape")
+    public ResponseEntity<RecipeDto> scrape(@RequestParam String url, @RequestParam String cuisineType) {
+        com.example.demo.entity.Recipe recipe = recipeScraperService.scrapeAndSave(url, cuisineType);
+        return ResponseEntity.ok(new RecipeDto(
+                recipe.getId(),
+                recipe.getTitle(),
+                recipe.getDescription(),
+                recipe.getIngredients(),
+                recipe.getInstructions(),
+                recipe.getSourceUrl(),
+                recipe.getCuisineType(),
+                recipe.getCreatedAt()
+        ));
+    }
+
 
     /** GET /api/recipes/search?keyword=chicken&cuisineType=Vietnamese */
     @GetMapping("/search")

@@ -32,6 +32,7 @@ export const groupService = {
 
 export const recipeService = {
   search: (keyword, cuisineType) => api.get('/recipes/search', { params: { keyword, cuisineType } }),
+  scrape: (url, cuisineType) => api.post('/recipes/scrape', null, { params: { url, cuisineType } }),
   getSaved: () => api.get('/recipes/saved'),
   save: (id) => api.post(`/recipes/${id}/save`),
 };

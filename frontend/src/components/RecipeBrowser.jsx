@@ -4,20 +4,23 @@ import { recipeService, authService } from '../services/api';
 const RecipeBrowser = () => {
   const [recipes, setRecipes] = useState([]);
   const [search, setSearch] = useState('');
+  const [scrapeUrl, setScrapeUrl] = useState('');
+  const [scrapeCuisine, setScrapeCuisine] = useState('Global');
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [isScraping, setIsScraping] = useState(false);
+
+  const init = async () => {
+    try {
+      const profileRes = await authService.getProfile();
+      setUserProfile(profileRes.data);
+      handleSearch();
+    } catch (err) {
+      console.error('Failed to load recipe context', err);
+    }
+  };
 
   useEffect(() => {
-    const init = async () => {
-      try {
-        const profileRes = await authService.getProfile();
-        setUserProfile(profileRes.data);
-        // Initial search
-        handleSearch();
-      } catch (err) {
-        console.error('Failed to load recipe context', err);
-      }
-    };
     init();
   }, []);
 
@@ -34,7 +37,24 @@ const RecipeBrowser = () => {
     }
   };
 
+  const handleScrape = async (e) => {
+    e.preventDefault();
+    setIsScraping(true);
+    try {
+      await recipeService.scrape(scrapeUrl, scrapeCuisine);
+      setScrapeUrl('');
+      alert('Recipe scraped and saved! 🎉');
+      handleSearch();
+    } catch (err) {
+      alert('Failed to scrape. The website might be protected or incompatible. 🍲');
+    } finally {
+      setIsScraping(false);
+    }
+  };
+
   const calculateMatchScore = (recipe) => {
+// ... same logic
+
     if (!userProfile) return 0;
     let score = 0;
     const favCuisines = userProfile.cuisines?.map(c => c.name.toLowerCase()) || [];
@@ -48,8 +68,9 @@ const RecipeBrowser = () => {
 
   return (
     <div className="fade-in">
-      <h2 style={{ color: 'var(--secondary-blue)', marginBottom: '20px' }}>Discover Recipes 📖</h2>
+      <h2 style={{ color: 'var(--secondary-blue)', marginBottom: '10px' }}>Discover Recipes 📖</h2>
       
+      {/* Search Bar */}
       <form onSubmit={handleSearch} style={{ marginBottom: '20px', display: 'flex', gap: '10px' }}>
         <input 
           type="text" 
@@ -68,6 +89,32 @@ const RecipeBrowser = () => {
           🔍
         </button>
       </form>
+
+      {/* Scrape Tool */}
+      <div className="card" style={{ marginBottom: '30px', border: '1px dashed var(--secondary-blue)', background: '#F8FBFF' }}>
+        <h4 style={{ fontSize: '0.9rem', marginBottom: '10px', color: 'var(--secondary-blue)' }}>✨ Add from URL (Scrape)</h4>
+        <form onSubmit={handleScrape} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <input 
+            required
+            type="url" 
+            placeholder="https://example.com/recipe-url" 
+            value={scrapeUrl}
+            onChange={(e) => setScrapeUrl(e.target.value)}
+            style={{ padding: '10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--bg-pastel-blue)' }}
+          />
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <input 
+              placeholder="Cuisine (e.g. Italian)" 
+              value={scrapeCuisine}
+              onChange={(e) => setScrapeCuisine(e.target.value)}
+              style={{ flex: 1, padding: '10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--bg-pastel-blue)' }}
+            />
+            <button type="submit" className="btn-primary" disabled={isScraping} style={{ padding: '0 20px' }}>
+              {isScraping ? 'Scraping...' : 'Add 🥘'}
+            </button>
+          </div>
+        </form>
+      </div>
 
       {loading ? (
         <p>Searching for deliciousness... 🥘</p>
